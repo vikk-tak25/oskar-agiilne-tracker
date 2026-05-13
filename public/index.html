@@ -23,12 +23,36 @@
 
       <div id="messageBar" class="message-bar" aria-live="polite"></div>
 
+      <section class="board-tools" aria-label="Filtrid">
+        <label>
+          Otsi
+          <input id="storySearch" type="search" placeholder="Pealkiri, kirjeldus, kommentaar" />
+        </label>
+        <label>
+          Staatus
+          <select id="statusFilter">
+            <option value="all">Kõik</option>
+            <option value="todo">Todo / Backlog</option>
+            <option value="doing">Doing</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <label>
+          Miinimum punktid
+          <input id="minPointsFilter" type="number" min="0" step="1" placeholder="0" />
+        </label>
+        <button id="clearFiltersButton" class="ghost-button" type="button">Puhasta filtrid</button>
+      </section>
+
       <main class="layout">
         <section class="board" aria-label="Kanban board">
           <article class="column" data-status="todo">
             <div class="column-head">
               <h2>Todo / Backlog</h2>
-              <span id="todoCount" class="column-meta"></span>
+              <div class="column-stats">
+                <span id="todoCount" class="column-meta"></span>
+                <span id="todoPoints" class="column-meta"></span>
+              </div>
             </div>
             <p class="column-hint">Lohista backlogi story'sid siin ümber. Järjekord salvestub automaatselt.</p>
             <div id="todoList" class="story-list"></div>
@@ -37,7 +61,10 @@
           <article class="column" data-status="doing">
             <div class="column-head">
               <h2>Doing</h2>
-              <span id="doingCount" class="column-meta"></span>
+              <div class="column-stats">
+                <span id="doingCount" class="column-meta"></span>
+                <span id="doingPoints" class="column-meta"></span>
+              </div>
             </div>
             <div id="doingList" class="story-list"></div>
           </article>
@@ -45,7 +72,10 @@
           <article class="column" data-status="done">
             <div class="column-head">
               <h2>Done</h2>
-              <span id="doneCount" class="column-meta"></span>
+              <div class="column-stats">
+                <span id="doneCount" class="column-meta"></span>
+                <span id="donePoints" class="column-meta"></span>
+              </div>
             </div>
             <div id="doneList" class="story-list"></div>
           </article>

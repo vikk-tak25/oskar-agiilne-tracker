@@ -99,6 +99,13 @@ function validateReorderPayload(payload) {
     };
   }
 
+  if (new Set(orderedIds).size !== orderedIds.length) {
+    return {
+      errors: ['orderedIds ei tohi sisaldada korduvaid story ID-sid.'],
+      value: null,
+    };
+  }
+
   return {
     errors: [],
     value: { orderedIds },

@@ -19,6 +19,7 @@ Veebirakendus agiilsete story'de haldamiseks Kanban-laual. Story'sid saab lisada
 4. API testid: `npm test`
 
 Kui soovid kasutada teist JSON andmefaili, määra keskkonnamuutuja `STORY_DATA_FILE` enne käivitamist.
+Windows PowerShellis kasuta vajadusel `npm.cmd test`, kui tavaline `npm test` annab execution policy vea.
 
 ## Valmis funktsioonid
 
@@ -30,6 +31,10 @@ Kui soovid kasutada teist JSON andmefaili, määra keskkonnamuutuja `STORY_DATA_
 - punktide lisamine ja valideerimine
 - vähemalt ühe vastuvõtutingimuse lisamine
 - kommentaaride lisamine koos ajamärgiga
+- kommentaaride kustutamine
+- story'de otsing ja filtreerimine
+- veergude punktisummad
+- storyde liigutamine kõigi veergude vahel lohistades
 - story'de haldamine REST API kaudu
 - andmete salvestamine JSON-faili
 - lihtne detailvaade story'le

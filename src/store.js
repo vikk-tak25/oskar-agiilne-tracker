@@ -301,10 +301,33 @@ function addComment(id, text) {
   return { ...comment };
 }
 
+function deleteComment(storyId, commentId) {
+  const state = readState();
+  const story = state.stories.find((item) => item.id === storyId);
+  if (!story) {
+    const error = new Error('Story ei leitud.');
+    error.status = 404;
+    throw error;
+  }
+
+  const commentIndex = story.comments.findIndex((comment) => comment.id === commentId);
+  if (commentIndex === -1) {
+    const error = new Error('Kommentaari ei leitud.');
+    error.status = 404;
+    throw error;
+  }
+
+  story.comments.splice(commentIndex, 1);
+  story.updatedAt = formatTimestamp();
+  writeState(state);
+  return true;
+}
+
 module.exports = {
   addComment,
   createStory,
   deleteStory,
+  deleteComment,
   getState,
   getStoryById,
   listStories,

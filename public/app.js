@@ -5,6 +5,13 @@ const doneList = document.getElementById('doneList');
 const todoCount = document.getElementById('todoCount');
 const doingCount = document.getElementById('doingCount');
 const doneCount = document.getElementById('doneCount');
+const todoPoints = document.getElementById('todoPoints');
+const doingPoints = document.getElementById('doingPoints');
+const donePoints = document.getElementById('donePoints');
+const storySearchInput = document.getElementById('storySearch');
+const statusFilterInput = document.getElementById('statusFilter');
+const minPointsFilterInput = document.getElementById('minPointsFilter');
+const clearFiltersButton = document.getElementById('clearFiltersButton');
 const storyDetails = document.getElementById('storyDetails');
 const selectionHint = document.getElementById('selectionHint');
 const storyModal = document.getElementById('storyModal');
@@ -25,6 +32,11 @@ const state = {
   stories: [],
   selectedStoryId: null,
   draggedStoryId: null,
+  filters: {
+    query: '',
+    status: 'all',
+    minPoints: '',
+  },
 };
 
 function showMessage(text, kind = '') {
@@ -60,6 +72,48 @@ function splitAcceptanceCriteria(value) {
     .filter(Boolean);
 }
 
+function normalizeText(value) {
+  return String(value || '').toLowerCase();
+}
+
+function matchesSearch(story, query) {
+  if (!query) {
+    return true;
+  }
+
+  const searchable = [
+    story.title,
+    story.description,
+    ...story.acceptanceCriteria,
+    ...story.comments.map((comment) => comment.text),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  return searchable.includes(query);
+}
+
+function getFilteredStories() {
+  const query = normalizeText(state.filters.query).trim();
+  const minPoints = state.filters.minPoints === '' ? null : Number(state.filters.minPoints);
+
+  return sortForDisplay(state.stories).filter((story) => {
+    if (state.filters.status !== 'all' && story.status !== state.filters.status) {
+      return false;
+    }
+
+    if (minPoints !== null && Number.isInteger(minPoints) && story.points < minPoints) {
+      return false;
+    }
+
+    return matchesSearch(story, query);
+  });
+}
+
+function sumPoints(stories) {
+  return stories.reduce((total, story) => total + story.points, 0);
+}
+
 function sortForDisplay(stories) {
   const rank = { todo: 0, doing: 1, done: 2 };
   return [...stories].sort((left, right) => {
@@ -76,7 +130,7 @@ function sortForDisplay(stories) {
 }
 
 function renderBoard() {
-  const stories = sortForDisplay(state.stories);
+  const stories = getFilteredStories();
   const grouped = {
     todo: stories.filter((story) => story.status === 'todo'),
     doing: stories.filter((story) => story.status === 'doing'),
@@ -86,6 +140,9 @@ function renderBoard() {
   todoCount.textContent = `${grouped.todo.length} story`;
   doingCount.textContent = `${grouped.doing.length} story`;
   doneCount.textContent = `${grouped.done.length} story`;
+  todoPoints.textContent = `${sumPoints(grouped.todo)} pt`;
+  doingPoints.textContent = `${sumPoints(grouped.doing)} pt`;
+  donePoints.textContent = `${sumPoints(grouped.done)} pt`;
 
   todoList.innerHTML = '';
   doingList.innerHTML = '';
@@ -99,7 +156,7 @@ function renderBoard() {
 function createStoryCard(story) {
   const card = document.createElement('article');
   card.className = 'story-card';
-  card.draggable = story.status === 'todo';
+  card.draggable = true;
   card.dataset.storyId = String(story.id);
 
   card.addEventListener('click', () => {
@@ -108,11 +165,6 @@ function createStoryCard(story) {
   });
 
   card.addEventListener('dragstart', (event) => {
-    if (story.status !== 'todo') {
-      event.preventDefault();
-      return;
-    }
-
     state.draggedStoryId = story.id;
     card.classList.add('dragging');
     event.dataTransfer.effectAllowed = 'move';
@@ -125,7 +177,7 @@ function createStoryCard(story) {
   });
 
   card.addEventListener('dragover', (event) => {
-    if (story.status !== 'todo' || state.draggedStoryId === null || state.draggedStoryId === story.id) {
+    if (state.draggedStoryId === null || state.draggedStoryId === story.id) {
       return;
     }
 
@@ -133,18 +185,29 @@ function createStoryCard(story) {
   });
 
   card.addEventListener('drop', async (event) => {
-    if (story.status !== 'todo' || state.draggedStoryId === null || state.draggedStoryId === story.id) {
+    if (state.draggedStoryId === null || state.draggedStoryId === story.id) {
       return;
     }
 
     event.preventDefault();
-    const draggedCard = todoList.querySelector(`[data-story-id="${state.draggedStoryId}"]`);
-    if (!draggedCard) {
+    event.stopPropagation();
+    const sourceStory = getStoryById(state.draggedStoryId);
+    if (!sourceStory) {
       return;
     }
 
-    todoList.insertBefore(draggedCard, card);
-    await saveBacklogOrder();
+    const draggedCard = todoList.querySelector(`[data-story-id="${state.draggedStoryId}"]`);
+    if (story.status === 'todo' && sourceStory.status === 'todo') {
+      if (!draggedCard) {
+        return;
+      }
+
+      todoList.insertBefore(draggedCard, card);
+      await saveBacklogOrder();
+      return;
+    }
+
+    await moveStoryToStatus(sourceStory.id, story.status);
   });
 
   card.innerHTML = `
@@ -155,7 +218,7 @@ function createStoryCard(story) {
     </div>
     <h3>${escapeHtml(story.title)}</h3>
     <p>${escapeHtml(story.description)}</p>
-    <div class="story-meta">Prioriteet ${story.priority || '—'} · ${story.acceptanceCriteria.length} tingimust</div>
+    <div class="story-meta">Prioriteet ${story.priority || '—'} · ${story.acceptanceCriteria.length} tingimust · ${story.comments.length} kommentaari</div>
     <div class="card-actions">
       <button class="action-button" type="button" data-edit>Muuda</button>
       <button class="action-button" type="button" data-delete>Kustuta</button>
@@ -225,7 +288,10 @@ function renderDetails() {
       <div class="comment-list">
         ${story.comments.length > 0 ? story.comments.map((comment) => `
           <article class="comment">
-            <div>${escapeHtml(comment.text)}</div>
+            <div class="comment-head">
+              <div>${escapeHtml(comment.text)}</div>
+              <button class="comment-delete" type="button" data-delete-comment="${comment.id}">Kustuta</button>
+            </div>
             <time>${comment.createdAt}</time>
           </article>
         `).join('') : '<p class="empty-state">Kommentaare veel ei ole.</p>'}
@@ -277,6 +343,15 @@ function renderDetails() {
     commentText.value = '';
     await loadStories({ keepSelection: true });
     showMessage('Kommentaar salvestatud.', 'success');
+  });
+
+  storyDetails.querySelectorAll('[data-delete-comment]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const commentId = Number(button.dataset.deleteComment);
+      if (Number.isInteger(commentId) && confirm('Kustuta kommentaar?')) {
+        await deleteComment(story.id, commentId);
+      }
+    });
   });
 }
 
@@ -341,6 +416,21 @@ async function deleteStory(storyId) {
   showMessage('Story kustutatud.', 'success');
 }
 
+async function deleteComment(storyId, commentId) {
+  const response = await fetch(`/api/stories/${storyId}/comments/${commentId}`, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok && response.status !== 204) {
+    const payload = await response.json().catch(() => ({}));
+    showMessage(payload.error || 'Kommentaari kustutamine ebaõnnestus.', 'error');
+    return;
+  }
+
+  await loadStories({ keepSelection: true });
+  showMessage('Kommentaar kustutatud.', 'success');
+}
+
 async function updateStatus(storyId, status) {
   const response = await fetch(`/api/stories/${storyId}/status`, {
     method: 'PATCH',
@@ -356,6 +446,11 @@ async function updateStatus(storyId, status) {
 
   await loadStories({ keepSelection: true });
   showMessage('Staatus uuendatud.', 'success');
+}
+
+async function moveStoryToStatus(storyId, status) {
+  const response = await updateStatus(storyId, status);
+  return response;
 }
 
 async function saveBacklogOrder() {
@@ -434,27 +529,64 @@ async function submitStoryForm(event) {
   showMessage(storyId ? 'Story uuendatud.' : 'Story loodud.', 'success');
 }
 
-todoList.addEventListener('dragover', (event) => {
-  if (state.draggedStoryId === null) {
-    return;
-  }
+[todoList, doingList, doneList].forEach((listElement) => {
+  listElement.closest('.column').addEventListener('dragover', (event) => {
+    if (state.draggedStoryId !== null) {
+      event.preventDefault();
+    }
+  });
 
-  event.preventDefault();
+  listElement.closest('.column').addEventListener('drop', async (event) => {
+    if (state.draggedStoryId === null) {
+      return;
+    }
+
+    event.preventDefault();
+    const targetStatus = listElement.closest('.column').dataset.status;
+    const sourceStory = getStoryById(state.draggedStoryId);
+    if (!sourceStory) {
+      return;
+    }
+
+    if (targetStatus === 'todo') {
+      const draggedCard = todoList.querySelector(`[data-story-id="${state.draggedStoryId}"]`);
+      if (sourceStory.status === 'todo' && draggedCard) {
+        todoList.appendChild(draggedCard);
+        await saveBacklogOrder();
+        return;
+      }
+
+      await moveStoryToStatus(sourceStory.id, 'todo');
+      return;
+    }
+
+    if (sourceStory.status !== targetStatus) {
+      await moveStoryToStatus(sourceStory.id, targetStatus);
+    }
+  });
 });
 
-todoList.addEventListener('drop', async (event) => {
-  if (state.draggedStoryId === null) {
-    return;
-  }
+storySearchInput.addEventListener('input', () => {
+  state.filters.query = storySearchInput.value;
+  renderBoard();
+});
 
-  event.preventDefault();
-  const draggedCard = todoList.querySelector(`[data-story-id="${state.draggedStoryId}"]`);
-  if (!draggedCard) {
-    return;
-  }
+statusFilterInput.addEventListener('change', () => {
+  state.filters.status = statusFilterInput.value;
+  renderBoard();
+});
 
-  todoList.appendChild(draggedCard);
-  await saveBacklogOrder();
+minPointsFilterInput.addEventListener('input', () => {
+  state.filters.minPoints = minPointsFilterInput.value;
+  renderBoard();
+});
+
+clearFiltersButton.addEventListener('click', () => {
+  state.filters = { query: '', status: 'all', minPoints: '' };
+  storySearchInput.value = '';
+  statusFilterInput.value = 'all';
+  minPointsFilterInput.value = '';
+  renderBoard();
 });
 
 refreshButton.addEventListener('click', () => loadStories({ keepSelection: true }));

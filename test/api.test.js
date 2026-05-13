@@ -128,3 +128,45 @@ test('PATCH /api/stories/reorder persists backlog order', async () => {
   assert.equal(reset.response.status, 200);
   assert.deepEqual(reset.body.filter((story) => story.status === 'todo').map((story) => story.id), backlogIds);
 });
+
+test('PATCH /api/stories/reorder rejects duplicate story IDs', async () => {
+  const beforeReorder = await request('/api/stories');
+  const backlogIds = beforeReorder.body.filter((story) => story.status === 'todo').map((story) => story.id);
+  const duplicateIds = [backlogIds[0], backlogIds[0], ...backlogIds.slice(1)];
+
+  const response = await request('/api/stories/reorder', {
+    method: 'PATCH',
+    body: JSON.stringify({ orderedIds: duplicateIds }),
+  });
+
+  assert.equal(response.response.status, 400);
+  assert.match(response.body.error, /korduvaid/i);
+});
+
+test('DELETE /api/stories/:id/comments/:commentId removes a comment', async () => {
+  const created = await request('/api/stories', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Kommentaari kustutuse test',
+      description: 'Testib kommentaari kustutamist.',
+      status: 'todo',
+      points: 1,
+      acceptanceCriteria: ['Kommentaar lisatakse.'],
+    }),
+  });
+
+  assert.equal(created.response.status, 201);
+
+  const comment = await request(`/api/stories/${created.body.id}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ text: 'Kustutatav kommentaar.' }),
+  });
+
+  assert.equal(comment.response.status, 201);
+
+  const deleted = await request(`/api/stories/${created.body.id}/comments/${comment.body.id}`, {
+    method: 'DELETE',
+  });
+
+  assert.equal(deleted.response.status, 204);
+});

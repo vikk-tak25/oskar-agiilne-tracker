@@ -3,6 +3,7 @@ const path = require('path');
 const {
   addComment,
   createStory,
+  deleteComment,
   deleteStory,
   getStoryById,
   listStories,
@@ -127,6 +128,22 @@ app.post('/api/stories/:id/comments', (req, res) => {
   try {
     const comment = addComment(id, value.text);
     return res.status(201).json(comment);
+  } catch (error) {
+    return sendError(res, error);
+  }
+});
+
+app.delete('/api/stories/:id/comments/:commentId', (req, res) => {
+  const storyId = parseId(req.params.id);
+  const commentId = parseId(req.params.commentId);
+
+  if (!storyId || !commentId) {
+    return res.status(400).json({ error: 'Vigane ID.' });
+  }
+
+  try {
+    deleteComment(storyId, commentId);
+    return res.status(204).send();
   } catch (error) {
     return sendError(res, error);
   }
