@@ -1,12 +1,12 @@
 {
-  "nextStoryId": 6,
+  "nextStoryId": 5,
   "nextCommentId": 3,
   "stories": [
     {
       "id": 1,
       "title": "Lisa story loomine",
       "description": "Kasutaja saab luua uue story.",
-      "status": "done",
+      "status": "todo",
       "points": 5,
       "priority": 0,
       "acceptanceCriteria": [
@@ -77,20 +77,6 @@
       "comments": [],
       "createdAt": "2026-05-12 13:00",
       "updatedAt": "2026-05-12 13:00"
-    },
-    {
-      "id": 5,
-      "title": "test",
-      "description": "test",
-      "status": "todo",
-      "points": 1,
-      "priority": 3,
-      "acceptanceCriteria": [
-        "rastasrt"
-      ],
-      "comments": [],
-      "createdAt": "2026-05-14 00:45",
-      "updatedAt": "2026-05-14 00:45"
     }
   ]
 }
