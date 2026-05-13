@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="et">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kanban Story Tracker</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Agiilne story tracker</p>
+          <h1>Kanban story haldus</h1>
+          <p class="subtitle">Loo, muuda, kustuta ja järjestage story'sid backlogis ning halda kommentaare ja vastuvõtutingimusi.</p>
+        </div>
+        <div class="hero-actions">
+          <button id="refreshButton" class="ghost-button" type="button">Värskenda</button>
+          <button id="createStoryButton" class="primary-button" type="button">Lisa story</button>
+        </div>
+      </header>
+
+      <div id="messageBar" class="message-bar" aria-live="polite"></div>
+
+      <main class="layout">
+        <section class="board" aria-label="Kanban board">
+          <article class="column" data-status="todo">
+            <div class="column-head">
+              <h2>Todo / Backlog</h2>
+              <span id="todoCount" class="column-meta"></span>
+            </div>
+            <p class="column-hint">Lohista backlogi story'sid siin ümber. Järjekord salvestub automaatselt.</p>
+            <div id="todoList" class="story-list"></div>
+          </article>
+
+          <article class="column" data-status="doing">
+            <div class="column-head">
+              <h2>Doing</h2>
+              <span id="doingCount" class="column-meta"></span>
+            </div>
+            <div id="doingList" class="story-list"></div>
+          </article>
+
+          <article class="column" data-status="done">
+            <div class="column-head">
+              <h2>Done</h2>
+              <span id="doneCount" class="column-meta"></span>
+            </div>
+            <div id="doneList" class="story-list"></div>
+          </article>
+        </section>
+
+        <aside class="details-panel">
+          <div class="details-head">
+            <h2>Story detail</h2>
+            <span id="selectionHint" class="column-meta">Vali story.</span>
+          </div>
+          <div id="storyDetails" class="details-body empty-state">
+            Story detail avaneb siin. Vali kaart, et näha vastuvõtutingimusi ja kommentaare.
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <div id="storyModal" class="modal hidden" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="storyModalTitle">
+        <div class="modal-head">
+          <h2 id="storyModalTitle">Story</h2>
+          <button id="closeStoryModal" class="icon-button" type="button" aria-label="Sulge">×</button>
+        </div>
+        <form id="storyForm" class="story-form">
+          <input type="hidden" id="storyId" />
+          <label>
+            Pealkiri
+            <input id="storyTitle" name="title" type="text" required maxlength="200" />
+          </label>
+          <label>
+            Kirjeldus
+            <textarea id="storyDescription" name="description" rows="3" required></textarea>
+          </label>
+          <div class="form-grid">
+            <label>
+              Staatus
+              <select id="storyStatus" name="status">
+                <option value="todo">todo</option>
+                <option value="doing">doing</option>
+                <option value="done">done</option>
+              </select>
+            </label>
+            <label>
+              Punktid
+              <input id="storyPoints" name="points" type="number" min="0" step="1" required />
+            </label>
+          </div>
+          <label>
+            Vastuvõtutingimused
+            <textarea id="storyAcceptanceCriteria" name="acceptanceCriteria" rows="4" placeholder="Iga tingimus uuel real" required></textarea>
+          </label>
+          <div id="storyFormError" class="form-error" role="alert"></div>
+          <div class="form-actions">
+            <button type="button" class="ghost-button" id="deleteStoryButton">Kustuta</button>
+            <button type="submit" class="primary-button">Salvesta</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>
